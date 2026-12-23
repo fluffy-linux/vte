@@ -18,6 +18,8 @@
 
 #include "config.h"
 
+#include <paths.h>
+
 #include <string.h>
 #include <locale.h>
 #include <unistd.h>
@@ -3318,7 +3320,7 @@ vteapp_window_launch_shell(VteappWindow* window,
         }
         if (shell == nullptr || shell[0] == '\0') {
                 g_free(shell);
-                shell = g_strdup("/bin/sh");
+                shell = g_strdup(_PATH_BSHELL);
         }
 
         char* argv[2] = { shell, nullptr };

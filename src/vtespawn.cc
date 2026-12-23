@@ -19,6 +19,8 @@
 
 #include "config.h"
 
+#include <paths.h>
+
 #include <sys/time.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -103,7 +105,7 @@ script_execute (char const* file,
     return false;
   }
 
-  argv_buffer[0] = (char *) "/bin/sh";
+  argv_buffer[0] = (char *) _PATH_BSHELL;
   argv_buffer[1] = (char *) file;
   while (argc > 0)
     {
