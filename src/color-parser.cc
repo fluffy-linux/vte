@@ -128,9 +128,11 @@ rgba_from_hsla(float hue,
         auto const m1 = 2.0f * lightness - m2;
 
         if (hue < -240 || hue > 360) {
-                std::feclearexcept(FE_ALL_EXCEPT);
+                // (fmod() of an infinite value is no number. Asked for so, and not
+                // by FE_INVALID, because not every machine tells exceptions:
+                // WebAssembly doesn't.)
                 hue = fmod(hue, 360);
-                if (std::fetestexcept(FE_INVALID))
+                if (std::isnan(hue))
                         return std::nullopt;
         }
 
