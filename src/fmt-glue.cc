@@ -21,7 +21,7 @@
 
 #include <memory>
 
-#include <simdutf.h>
+#include "glib-glue.hh"
 
 FMT_BEGIN_NAMESPACE
 
@@ -29,15 +29,7 @@ auto
 formatter<vte::boxed<std::u32string_view>, char>::format(vte::boxed<std::u32string_view> const& str,
                                                          format_context& ctx) const -> format_context::iterator
 {
-        auto u8len = simdutf::utf8_length_from_utf32(str.get());
-        // alternatively: auto u8len = 4 * u32str.size();
-        auto u8buf = std::make_unique_for_overwrite<char[]>(u8len);
-        if (!u8buf)
-                return ctx.out();
-        u8len = simdutf::convert_utf32_to_utf8
-                (str.get(), std::span<char>(u8buf.get(), u8len));
-
-        return formatter<std::string_view>::format(std::string_view{u8buf.get(), u8len}, ctx);
+        return formatter<std::string_view>::format(vte::glib::utf32_to_utf8(str.get()), ctx);
 };
 
 auto

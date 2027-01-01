@@ -49,8 +49,6 @@
 #include <utility>
 #include <version>
 
-#include <simdutf.h>
-
 using namespace std::literals;
 
 enum {
@@ -7616,14 +7614,7 @@ try
 
         auto const u32str = seq.string();
 
-        auto str = std::string{};
-        str.resize_and_overwrite
-                (simdutf::utf8_length_from_utf32(u32str),
-                 [&](char* data,
-                     size_t data_size) constexpr noexcept -> size_t {
-                         return simdutf::convert_utf32_to_utf8
-                                 (u32str, std::span<char>(data, data_size));
-                 });
+        auto const str = vte::glib::utf32_to_utf8(u32str);
 
         vte::parser::StringTokeniser tokeniser{str, ';'};
         auto it = tokeniser.cbegin();
@@ -9841,14 +9832,7 @@ try
 
         auto const u32str = seq.string();
 
-        auto str = std::string{};
-        str.resize_and_overwrite
-                (simdutf::utf8_length_from_utf32(u32str),
-                 [&](char* data,
-                     size_t data_size) constexpr noexcept -> size_t {
-                         return simdutf::convert_utf32_to_utf8
-                                 (u32str, std::span<char>(data, data_size));
-                 });
+        auto const str = vte::glib::utf32_to_utf8(u32str);
 
         auto tokeniser = vte::parser::StringTokeniser{str, ';'};
         auto it = tokeniser.cbegin();

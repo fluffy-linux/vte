@@ -21,6 +21,8 @@
 
 #include <functional>
 #include <memory>
+#include <string>
+#include <string_view>
 
 #include <glib.h>
 
@@ -51,6 +53,23 @@ inline StringPtr
 dup_string(char const* str)
 {
         return take_string(g_strdup(str));
+}
+
+// @str as UTF-8; empty if @str isn't valid UTF-32.
+inline std::string
+utf32_to_utf8(std::u32string_view const& str)
+{
+        auto u8str = std::string{};
+        u8str.reserve(str.size());
+        for (auto const c : str) {
+                if (!g_unichar_validate(c))
+                        return {};
+
+                char buf[6];
+                u8str.append(buf, g_unichar_to_utf8(c, buf));
+        }
+
+        return u8str;
 }
 
 using StrvPtr = vte::FreeablePtr<char*, decltype(&g_strfreev), &g_strfreev>;

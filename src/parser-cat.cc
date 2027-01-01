@@ -31,8 +31,6 @@
 
 #include <string>
 
-#include <simdutf.h>
-
 #include "boxed.hh"
 #include "fmt-glue.hh"
 #include "glib-glue.hh"

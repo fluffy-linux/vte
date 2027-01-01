@@ -17,6 +17,7 @@
 
 #include "config.h"
 
+#include "glib-glue.hh"
 #include "utf8.hh"
 
 #include <cstring>
@@ -308,6 +309,17 @@ test_utf8_decoder_replacement(void)
         assert_decode("\xFE\xBF\xBF\xBF\xBF\xBF\xBF", -1, U"\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD\uFFFD"s);
 }
 
+static void
+test_utf8_from_utf32(void)
+{
+        using vte::glib::utf32_to_utf8;
+
+        g_assert_true(utf32_to_utf8(U""s) == ""s);
+        g_assert_true(utf32_to_utf8(U"a\0\u00e4\u20ac\U0010ffff"s) == "a\0\u00e4\u20ac\U0010ffff"s);
+        g_assert_true(utf32_to_utf8(std::u32string{U'a', char32_t(0xd800), U'b'}) == ""s);
+        g_assert_true(utf32_to_utf8(std::u32string{U'a', char32_t(0x110000), U'b'}) == ""s);
+}
+
 int
 main(int argc,
      char* argv[])
@@ -316,6 +328,8 @@ main(int argc,
 
         g_test_add_func("/vte/utf8/decoder/decode", test_utf8_decoder_decode);
         g_test_add_func("/vte/utf8/decoder/replacement", test_utf8_decoder_replacement);
+
+        g_test_add_func("/vte/utf8/from-utf32", test_utf8_from_utf32);
 
         return g_test_run();
 }

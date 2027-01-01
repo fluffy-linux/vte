@@ -356,7 +356,6 @@ libvte_common_deps = libvte_common_public_deps + [
   libm_dep,
   liblz4_dep,
   pthreads_dep,
-  simdutf_dep,
   systemd_dep,
 ]
 
@@ -554,7 +553,6 @@ parser_cat_deps = [
   fast_float_dep,
   fmt_dep,
   glib_dep,
-  simdutf_dep,
 ]
 
 parser_cat = executable(
