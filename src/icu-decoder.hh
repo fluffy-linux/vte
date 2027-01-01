@@ -22,6 +22,8 @@
 #include <unicode/errorcode.h>
 #include <unicode/ucnv.h>
 
+#include "charset.hh"
+
 namespace vte::base {
 
 /*
@@ -29,12 +31,10 @@ namespace vte::base {
  *
  * Converts input from any ICU-supported charset to UTF-32, one input byte at a time.
  */
-class ICUDecoder {
+class ICUDecoder final : public CharsetDecoder {
 public:
 
         using converter_shared_type = std::shared_ptr<UConverter>;
-
-        static std::unique_ptr<ICUDecoder> clone(ICUDecoder const&);
 
         ICUDecoder(converter_shared_type charset_converter,
                    converter_shared_type u32_converter)
@@ -42,41 +42,24 @@ public:
                   m_u32_converter{u32_converter}
         { }
 
-        ~ICUDecoder() noexcept { }
-
         ICUDecoder(ICUDecoder const&) = delete;
         ICUDecoder(ICUDecoder&&) = delete;
 
         ICUDecoder& operator=(ICUDecoder const&) = delete;
         ICUDecoder& operator=(ICUDecoder&&) = delete;
 
-        /*
-         * eNothing: there is no output character available
-         * eSomething: there is an output character available
-         * eError: an error occurred; you must call reset()
-         */
-        enum class Result {
-                eNothing   = 0,
-                eSomething = 1,
-                eError     = 2,
-        };
-
         constexpr auto const& error() const noexcept { return m_err; }
 
-        constexpr auto codepoint() const noexcept { return m_u32_buffer[m_index]; }
+        char32_t codepoint() const noexcept override { return m_u32_buffer[m_index]; }
 
         Result decode(uint8_t const** sptr,
-                      bool flush = false) noexcept;
+                      bool flush = false) noexcept override;
 
-        void reset() noexcept;
+        void reset() noexcept override;
 
-        /*
-         * pending():
-         *
-         * Returns whether the converter has output pending (i.e. will produce more
-         * output without consuming more input.
-         */
-        constexpr auto pending() const noexcept
+        std::unique_ptr<CharsetDecoder> clone() const override;
+
+        bool pending() const noexcept override
         {
                 /* Due to the way we drive the ICU converter and the way ICU converters work
                  * by first writing out any internally buffered output before consuming more

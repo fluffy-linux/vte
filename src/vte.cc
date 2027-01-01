@@ -2104,7 +2104,11 @@ Terminal::set_encoding(char const* charset,
                         return true;
 
                 try {
-                        auto converter = vte::base::ICUConverter::make(charset, error);
+                        auto const module = vte::base::charset_module(error);
+                        if (!module)
+                                return false;
+
+                        auto converter = module->make_converter(charset, error);
                         if (!converter)
                                return false;
 
@@ -4314,7 +4318,7 @@ Terminal::process_incoming_pcterm(ProcessingContext& context,
  start:
         while (ip < iend || flush) {
                 switch (decoder.decode(&ip, flush)) {
-                case vte::base::ICUDecoder::Result::eSomething: {
+                case vte::base::CharsetDecoder::Result::eSomething: {
                         auto rv = m_parser.feed(decoder.codepoint());
                         if (G_UNLIKELY(rv < 0)) {
 #if VTE_DEBUG
@@ -4396,11 +4400,11 @@ Terminal::process_incoming_pcterm(ProcessingContext& context,
                         }
                         break;
                 }
-                case vte::base::ICUDecoder::Result::eNothing:
+                case vte::base::CharsetDecoder::Result::eNothing:
                         flush = false;
                         break;
 
-                case vte::base::ICUDecoder::Result::eError:
+                case vte::base::CharsetDecoder::Result::eError:
                         // FIXMEchpe do we need ++ip here?
                         decoder.reset();
                         break;

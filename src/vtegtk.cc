@@ -78,7 +78,7 @@
 #endif /* WITH_A11Y */
 
 #if WITH_ICU
-#include "icu-glue.hh"
+#include "charset.hh"
 #endif
 
 VteProperties const* vte_terminal_get_termprops(VteTerminal* terminal) noexcept;
@@ -3281,11 +3281,12 @@ vte_get_encodings(gboolean include_aliases) noexcept
 try
 {
 #if WITH_ICU
-        return vte::base::get_icu_charsets(include_aliases != FALSE);
-#else
+        if (auto const module = vte::base::charset_module())
+                return module->charsets(include_aliases != FALSE);
+#endif
+
         char *empty[] = { nullptr };
         return g_strdupv(empty);
-#endif
 }
 catch (...)
 {
@@ -3318,10 +3319,11 @@ try
         g_return_val_if_fail(encoding != nullptr, false);
 
 #if WITH_ICU
-        return vte::base::get_icu_charset_supported(encoding);
-#else
-        return false;
+        if (auto const module = vte::base::charset_module())
+                return module->charset_supported(encoding);
 #endif
+
+        return false;
 }
 catch (...)
 {

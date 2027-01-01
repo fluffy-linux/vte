@@ -24,11 +24,12 @@
 
 #include <unicode/ucnv.h>
 
+#include "charset.hh"
 #include "icu-decoder.hh"
 
 namespace vte::base {
 
-class ICUConverter {
+class ICUConverter final : public CharsetConverter {
 public:
         using converter_shared_type = std::shared_ptr<UConverter>;
 
@@ -47,21 +48,19 @@ public:
         {
         }
 
-        ~ICUConverter() = default;
-
         ICUConverter(ICUConverter const&) = delete;
         ICUConverter(ICUConverter&&) = delete;
         ICUConverter& operator= (ICUConverter const&) = delete;
         ICUConverter& operator= (ICUConverter&&) = delete;
 
-        constexpr auto const& charset() const noexcept { return m_charset; }
-        constexpr auto& decoder() noexcept { return m_decoder; }
+        std::string const& charset() const noexcept override { return m_charset; }
+        CharsetDecoder& decoder() noexcept override { return m_decoder; }
 
         auto charset_converter() noexcept { return m_charset_converter.get(); }
         auto u32_converter() noexcept     { return m_u32_converter.get();     }
         auto u8_converter() noexcept      { return m_u8_converter.get();      }
 
-        std::string convert(std::string_view const& data);
+        std::string convert(std::string_view const& data) override;
 
 private:
         std::string m_charset;

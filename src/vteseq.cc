@@ -3825,7 +3825,7 @@ Terminal::DECFRA(vte::parser::Sequence const& seq)
                         // Cannot use m_converter directly since it may have saved
                         // state or pending output
                         if (!m_oneoff_decoder)
-                                m_oneoff_decoder = vte::base::ICUDecoder::clone(m_converter->decoder());
+                                m_oneoff_decoder = m_converter->decoder().clone();
                         if (!m_oneoff_decoder)
                                 return;
 
@@ -3834,7 +3834,7 @@ Terminal::DECFRA(vte::parser::Sequence const& seq)
                         uint8_t const c8 = {uint8_t(v)};
                         auto c8ptr = &c8;
                         if (m_oneoff_decoder->decode(&c8ptr) !=
-                            vte::base::ICUDecoder::Result::eSomething ||
+                            vte::base::CharsetDecoder::Result::eSomething ||
                             m_oneoff_decoder->pending())
                                 return;
 

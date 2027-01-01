@@ -79,7 +79,13 @@ gtk_glue_sources = files(
   'gtk-glue.hh',
 )
 
+charset_sources = files(
+  'charset.cc',
+  'charset.hh',
+)
+
 icu_sources = files(
+  'charset.hh',
   'icu-converter.cc',
   'icu-converter.hh',
   'icu-decoder.cc',
@@ -307,7 +313,19 @@ libvte_gtk4_drawing_sources = files(
 )
 
 if get_option('icu')
-  libvte_common_sources += icu_sources
+  libvte_common_sources += charset_sources
+
+  # Where the encodings other than UTF-8 are, and the only file that wants
+  # ICU: libvte opens it by its soname, so that it can be packaged by itself.
+  icu_module_name = vte_gtk3_api_name + '-icu'
+  icu_module = shared_library(
+    icu_module_name,
+    sources: config_sources + debug_sources + icu_sources + files('icu-module.cc'),
+    soversion: 0,
+    dependencies: [fmt_dep, glib_dep, icu_dep],
+    include_directories: top_inc,
+    install: true,
+  )
 endif
 
 if systemd_dep.found()
@@ -351,7 +369,6 @@ libvte_common_deps = libvte_common_public_deps + [
   fmt_dep,
   fribidi_dep,
   nettle_dep,
-  icu_dep,
   pcre2_dep,
   libm_dep,
   liblz4_dep,
@@ -371,6 +388,10 @@ libvte_common_cppflags = [
   '-DVTE_COMPILATION',
   '-UPARSER_INCLUDE_NOP',
 ]
+
+if get_option('icu')
+  libvte_common_cppflags += ['-DVTE_CHARSET_MODULE="lib@0@.so.0"'.format(icu_module_name)]
+endif
 
 if get_option('gtk3')
 
@@ -991,6 +1012,19 @@ test_unicode_width = executable(
 )
 
 test_units += [test_unicode_width,]
+
+if get_option('icu')
+  test_charset = executable(
+    'test-charset',
+    sources: config_sources + charset_sources + files('charset-test.cc'),
+    dependencies: [glib_dep],
+    cpp_args: ['-DVTE_CHARSET_MODULE="@0@"'.format(icu_module.full_path())],
+    include_directories: top_inc,
+    install: false,
+  )
+
+  test_units += [test_charset,]
+endif
 
 test_utf8_sources = config_sources + utf8_sources + files(
   'utf8-test.cc',

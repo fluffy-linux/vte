@@ -149,13 +149,13 @@ ICUDecoder::reset() noexcept
         m_index = 0;
 }
 
-std::unique_ptr<ICUDecoder>
-ICUDecoder::clone(ICUDecoder const& other)
+std::unique_ptr<CharsetDecoder>
+ICUDecoder::clone() const
 {
-        auto charset_converter = vte::base::clone_icu_converter(other.m_charset_converter.get());
+        auto charset_converter = vte::base::clone_icu_converter(m_charset_converter.get());
         if (!charset_converter)
                 return {};
-        auto u32_converter = vte::base::clone_icu_converter(other.m_u32_converter.get());
+        auto u32_converter = vte::base::clone_icu_converter(m_u32_converter.get());
         if (!u32_converter)
                 return {};
 

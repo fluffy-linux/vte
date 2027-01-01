@@ -94,7 +94,7 @@ static_assert(CHAR_BIT == 8, "Weird");
 #endif
 
 #if WITH_ICU
-#include "icu-converter.hh"
+#include "charset.hh"
 #endif
 
 enum {
@@ -435,10 +435,10 @@ public:
 #if WITH_ICU
         /* Legacy charset support */
         // The main converter for the PTY stream
-        std::unique_ptr<vte::base::ICUConverter> m_converter;
+        std::unique_ptr<vte::base::CharsetConverter> m_converter;
         // Extra converter for use in one-off conversion e.g. for
         // DECFRA, instantiated on-demand
-        std::unique_ptr<vte::base::ICUDecoder> m_oneoff_decoder;
+        std::unique_ptr<vte::base::CharsetDecoder> m_oneoff_decoder;
 #endif /* WITH_ICU */
 
         char const* encoding() const noexcept
