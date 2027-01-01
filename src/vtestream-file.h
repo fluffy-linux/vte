@@ -58,7 +58,7 @@
  *   overwritten, this is used in constructing a unique IV.
  *
  *   The name was chosen because the world of encryption is full of three
- *   letter abbreviations. At this moment we use GNU TLS's method for doing
+ *   letter abbreviations. At this moment we use nettle's method for doing
  *   AES GCM. Also, because grown-ups might think it's a hat, when actually
  *   it's a boa constrictor digesting an elephant :)
  *
@@ -85,22 +85,21 @@
 
 #include "vteutils.h"
 
-#if WITH_GNUTLS
-# include <gnutls/gnutls.h>
-# include <gnutls/crypto.h>
+#if WITH_NETTLE
+# include <nettle/gcm.h>
+# include <sys/random.h>
 #else
-#undef WITH_GNUTLS
+#undef WITH_NETTLE
 #endif
 
 G_BEGIN_DECLS
 
-#if WITH_GNUTLS
+#if WITH_NETTLE
 /* Currently the code requires that a stream cipher (e.g. GCM) is used
  * which can encrypt any amount of data without need for padding. */
-# define VTE_CIPHER_ALGORITHM    GNUTLS_CIPHER_AES_256_GCM
-# define VTE_CIPHER_KEY_SIZE     32
-# define VTE_CIPHER_IV_SIZE      12
-# define VTE_CIPHER_TAG_SIZE     16
+# define VTE_CIPHER_KEY_SIZE     AES256_KEY_SIZE
+# define VTE_CIPHER_IV_SIZE      GCM_IV_SIZE
+# define VTE_CIPHER_TAG_SIZE     GCM_DIGEST_SIZE
 #else
 # define VTE_CIPHER_TAG_SIZE     0
 #endif
@@ -666,7 +665,7 @@ _vte_snake_class_init (VteSnakeClass *klass)
  * - T..64k (T..10): Area not written to the file, most of that leaving sparse FS blocks (dots for unit testing)
  */
 
-#if !defined VTESTREAM_MAIN && defined WITH_GNUTLS
+#if !defined VTESTREAM_MAIN && defined WITH_NETTLE
         /* The IV (nonce) consists of the offset within the stream, and an overwrite counter so that
          * we don't reuse the same IVs when a block at a certain logical offset is overwritten.
          * The padding is there to make sure the structure is at least VTE_CIPHER_IV_SIZE bytes large.
@@ -683,8 +682,8 @@ typedef struct _VteBoa {
         VteSnake parent;
         gsize tail, head;
 
-#if !defined VTESTREAM_MAIN && defined WITH_GNUTLS
-        gnutls_cipher_hd_t cipher_hd;
+#if !defined VTESTREAM_MAIN && defined WITH_NETTLE
+        struct gcm_aes256_ctx cipher;
         VteIv iv;
 #endif
         int compressBound;
@@ -716,12 +715,12 @@ static void
 _vte_boa_encrypt (VteBoa *boa, gsize offset, guint32 overwrite_counter, char *data, unsigned int len)
 {
 #ifndef VTESTREAM_MAIN
-# ifdef WITH_GNUTLS
+# ifdef WITH_NETTLE
         boa->iv.offset = offset;
         boa->iv.overwrite_counter = overwrite_counter;
-        gnutls_cipher_set_iv (boa->cipher_hd, &boa->iv, VTE_CIPHER_IV_SIZE);
-        gnutls_cipher_encrypt (boa->cipher_hd, data, len);
-        gnutls_cipher_tag (boa->cipher_hd, data + len, VTE_CIPHER_TAG_SIZE);
+        gcm_aes256_set_iv (&boa->cipher, VTE_CIPHER_IV_SIZE, (uint8_t const*) &boa->iv);
+        gcm_aes256_encrypt (&boa->cipher, len, (uint8_t*) data, (uint8_t const*) data);
+        gcm_aes256_digest (&boa->cipher, (uint8_t*) data + len);
 # endif
 #else
         /* Fake encryption for unit testing: uppercase <-> lowercase, followed by verification tag which is
@@ -747,12 +746,12 @@ _vte_boa_decrypt (VteBoa *boa, gsize offset, guint32 overwrite_counter, char *da
         guint8 faulty = 0;
 
 #ifndef VTESTREAM_MAIN
-# ifdef WITH_GNUTLS
+# ifdef WITH_NETTLE
         boa->iv.offset = offset;
         boa->iv.overwrite_counter = overwrite_counter;
-        gnutls_cipher_set_iv (boa->cipher_hd, &boa->iv, VTE_CIPHER_IV_SIZE);
-        gnutls_cipher_decrypt (boa->cipher_hd, data, len);
-        gnutls_cipher_tag (boa->cipher_hd, tag, VTE_CIPHER_TAG_SIZE);
+        gcm_aes256_set_iv (&boa->cipher, VTE_CIPHER_IV_SIZE, (uint8_t const*) &boa->iv);
+        gcm_aes256_decrypt (&boa->cipher, len, (uint8_t*) data, (uint8_t const*) data);
+        gcm_aes256_digest (&boa->cipher, tag);
 # endif
 #else
         /* Fake decryption for unit testing; see above. */
@@ -846,25 +845,17 @@ _vte_boa_uncompress (char *dst, unsigned int dstlen, const char *src, unsigned i
 static void
 _vte_boa_init (VteBoa *boa)
 {
-#if !defined VTESTREAM_MAIN && defined WITH_GNUTLS
+#if !defined VTESTREAM_MAIN && defined WITH_NETTLE
         unsigned char key[VTE_CIPHER_KEY_SIZE];
-        gnutls_datum_t datum_key;
-
-        gnutls_global_init ();
-
-        /* Assert that VTE_CIPHER_* constants are defined correctly. Should happen compile-time, nevermind. */
-        g_assert_cmpuint (gnutls_cipher_get_iv_size(VTE_CIPHER_ALGORITHM), ==, VTE_CIPHER_IV_SIZE);
-        g_assert_cmpuint (gnutls_cipher_get_tag_size(VTE_CIPHER_ALGORITHM), ==, VTE_CIPHER_TAG_SIZE);
 
         /* Assert that IV does indeed include all the data we want to use (offset and overwrite_counter). */
         g_assert_cmpuint (offsetof(struct _VteIv, padding), <=, VTE_CIPHER_IV_SIZE);
 
         /* Strong random for the key. */
-        gnutls_rnd(GNUTLS_RND_KEY, key, VTE_CIPHER_KEY_SIZE);
+        if (getentropy (key, VTE_CIPHER_KEY_SIZE) != 0)
+                g_error ("No random key for the scrollback: %s", g_strerror (errno));
 
-        datum_key.data = key;
-        datum_key.size = VTE_CIPHER_KEY_SIZE;
-        gnutls_cipher_init(&boa->cipher_hd, VTE_CIPHER_ALGORITHM, &datum_key, NULL);
+        gcm_aes256_set_key (&boa->cipher, key);
         explicit_bzero(key, VTE_CIPHER_KEY_SIZE);
 
         /* Empty IV. */
@@ -877,13 +868,12 @@ _vte_boa_init (VteBoa *boa)
 static void
 _vte_boa_finalize (GObject *object)
 {
-#if !defined VTESTREAM_MAIN && defined WITH_GNUTLS
+#if !defined VTESTREAM_MAIN && defined WITH_NETTLE
         VteBoa *boa = (VteBoa *) object;
 
         explicit_bzero(&boa->iv, sizeof(boa->iv));
 
-        gnutls_cipher_deinit (boa->cipher_hd);
-        gnutls_global_deinit ();
+        explicit_bzero(&boa->cipher, sizeof(boa->cipher));
 #endif
 
         G_OBJECT_CLASS (_vte_boa_parent_class)->finalize(object);

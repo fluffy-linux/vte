@@ -3099,10 +3099,10 @@ vte_get_features (void) noexcept
                 "-BIDI"
 #endif
                 " "
-#if WITH_GNUTLS
-                "+GNUTLS"
+#if WITH_NETTLE
+                "+NETTLE"
 #else
-                "-GNUTLS"
+                "-NETTLE"
 #endif
                 " "
 #if WITH_ICU

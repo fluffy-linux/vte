@@ -79,10 +79,10 @@ option(
 )
 
 option(
-  'gnutls',
+  'nettle',
   type: 'boolean',
   value: true,
-  description: 'Enable GNUTLS support',
+  description: 'Encrypt the scrollback, by nettle',
   deprecated: true,
 )
 

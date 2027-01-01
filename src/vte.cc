@@ -8404,11 +8404,11 @@ Terminal::Terminal(vte::platform::Widget* w,
         }
 #endif
 
-#if !WITH_GNUTLS
+#if !WITH_NETTLE
         std::string str{"\e[1m\e[31m"};
         str.append(_("WARNING"));
         str.append(":\e[39m ");
-        str.append(_("GnuTLS not enabled; data will be written to disk unencrypted!"));
+        str.append(_("Encryption not enabled; data will be written to disk unencrypted!"));
         str.append("\e[0m\n\e[G");
 
         feed(str, false);

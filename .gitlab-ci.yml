@@ -39,7 +39,7 @@ variables:
     gettext-devel
     gi-docgen
     glib2-devel
-    gnutls-devel
+    nettle-devel
     gobject-introspection-devel
     gtk3-devel
     gtk4-devel

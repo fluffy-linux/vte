@@ -350,7 +350,7 @@ libvte_common_deps = libvte_common_public_deps + [
   fast_float_dep,
   fmt_dep,
   fribidi_dep,
-  gnutls_dep,
+  nettle_dep,
   icu_dep,
   pcre2_dep,
   libm_dep,
@@ -902,7 +902,7 @@ test_stream_sources = config_sources + files(
 
 test_stream_deps = [
   gio_dep,
-  gnutls_dep,
+  nettle_dep,
   liblz4_dep,
 ]
 
@@ -916,6 +916,25 @@ test_stream = executable(
 )
 
 test_units += [test_stream,]
+
+if get_option('nettle')
+  test_cipher = executable(
+    'test-cipher',
+    sources: config_sources + files(
+      'cipher-test.cc',
+      'vtestream-base.h',
+      'vtestream-file.h',
+      'vtestream.h',
+      'vteutils.cc',
+      'vteutils.h',
+    ),
+    dependencies: test_stream_deps,
+    include_directories: top_inc,
+    install: false,
+  )
+
+  test_units += [test_cipher,]
+endif
 
 test_tabstops_sources = config_sources + debug_sources + files(
   'tabstops-test.cc',

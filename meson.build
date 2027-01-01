@@ -53,7 +53,7 @@ gio_req_version           = '2.72.0'
 glib_max_allowed_version  = '2.72'
 glib_min_req_version      = '2.72'
 glib_req_version          = '2.72.0'
-gnutls_req_version        = '3.2.7'
+nettle_req_version        = '4.0'
 icu_uc_req_version        = '4.8'
 liblz4_req_version        = '1.9'
 pango_req_version         = '1.22.0'
@@ -203,7 +203,7 @@ config_h.set('VERSION_MICRO', vte_micro_version)
 config_h.set10('VTE_DEBUG', enable_debug)
 config_h.set10('WITH_A11Y', get_option('a11y'))
 config_h.set10('WITH_FRIBIDI', get_option('fribidi'))
-config_h.set10('WITH_GNUTLS', get_option('gnutls'))
+config_h.set10('WITH_NETTLE', get_option('nettle'))
 config_h.set10('WITH_ICU', get_option('icu'))
 config_h.set10('WITH_TERMINFO', get_option('terminfo'))
 
@@ -699,10 +699,10 @@ else
   fribidi_dep = dependency('', required: false)
 endif
 
-if get_option('gnutls')
-  gnutls_dep = dependency('gnutls', version: '>=' + gnutls_req_version)
+if get_option('nettle')
+  nettle_dep = dependency('nettle', version: '>=' + nettle_req_version)
 else
-  gnutls_dep = dependency('', required: false)
+  nettle_dep = dependency('', required: false)
 endif
 
 if get_option('gtk3')
@@ -828,7 +828,7 @@ output += '\n'
 output += '  A11y:         ' + get_option('a11y').to_string() + '\n'
 output += '  Docs:         ' + get_option('docs').to_string() + '\n'
 output += '  FRIBIDI:      ' + get_option('fribidi').to_string() + '\n'
-output += '  GNUTLS:       ' + get_option('gnutls').to_string() + '\n'
+output += '  NETTLE:       ' + get_option('nettle').to_string() + '\n'
 output += '  GTK+ 3.0:     ' + get_option('gtk3').to_string() + '\n'
 output += '  GTK+ 4.0:     ' + get_option('gtk4').to_string() + '\n'
 output += '  ICU:          ' + get_option('icu').to_string() + '\n'
